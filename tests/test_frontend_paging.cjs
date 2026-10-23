@@ -164,6 +164,8 @@ test("saving a deep browse position falls back to replay instead of truncating r
     nextOffset: 200,
     renderedItems: Array.from({ length: 200 }, (_, i) => ({ id: `local-${i}` })),
     RETURN_SNAPSHOT_LIMIT: 120,
+    RETURN_SNAPSHOT_VERSION: 2,
+    currentRouteKey: () => "",
     queryInput: { value: "4k" },
     sortSelect: { value: "relevance" },
     getContentClassValue: () => "",
@@ -202,7 +204,7 @@ test("return navigation replays every previously loaded page even when target is
     readBrowsePosition: () => ({ itemId: "local-10", loadedCount: 120, scrollY: 0 }),
     document: { querySelector: () => target },
     CSS: { escape: (value) => value },
-    window: { requestAnimationFrame: (callback) => callback() },
+    window: { requestAnimationFrame: (callback) => callback(), scrollTo() {} },
     sessionStorage: { removeItem() {} },
     RETURN_POSITION_KEY: "return-position",
     nextOffset: 40,
@@ -217,4 +219,28 @@ test("return navigation replays every previously loaded page even when target is
   await context.restoreBrowsePosition();
   assert.equal(loadedPages, 2);
   assert.equal(vm.runInContext("nextOffset", context), 120);
+});
+
+test("return navigation restores the exact saved scroll offset after replay", async () => {
+  const start = app.indexOf("async function restoreBrowsePosition(");
+  const end = app.indexOf("resultsEl.addEventListener(", start);
+  const target = { scrollIntoView() { throw new Error("must restore exact offset"); } };
+  const scrolls = [];
+  const context = vm.createContext({
+    readBrowsePosition: () => ({ itemId: "local-80", loadedCount: 120, scrollY: 2450 }),
+    document: { querySelector: () => target },
+    CSS: { escape: (value) => value },
+    window: { requestAnimationFrame: (callback) => callback(), scrollTo: (options) => scrolls.push(options) },
+    sessionStorage: { removeItem() {} },
+    RETURN_POSITION_KEY: "return-position",
+    nextOffset: 40,
+    localHasMore: true,
+    liveHasMore: false,
+    loadMore: async () => { vm.runInContext("nextOffset += 40", context); },
+  });
+  vm.runInContext(app.slice(start, end), context);
+  await context.restoreBrowsePosition();
+  assert.equal(scrolls.at(-1).top, 2450);
+  assert.equal(scrolls.at(-1).left, 0);
+  assert.equal(scrolls.at(-1).behavior, "auto");
 });

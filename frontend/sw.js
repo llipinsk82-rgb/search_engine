@@ -1,5 +1,5 @@
-const CACHE = "search-shell-v38";
-const SHELL = ["/", "/index.html", "/styles.css?v=38", "/app.js?v=38"];
+const CACHE = "search-shell-v39";
+const SHELL = ["/", "/index.html", "/styles.css?v=39", "/app.js?v=39"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));

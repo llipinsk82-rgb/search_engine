@@ -7,11 +7,15 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Search</title>
   <link rel="manifest" href="/manifest.webmanifest?v=22" crossorigin="use-credentials">
-  <link rel="stylesheet" href="/styles.css?v=38">
+  <link rel="stylesheet" href="/styles.css?v=39">
 </head>
 <body>
   <main class="shell">
     <section class="search-shell" aria-label="Search controls">
+      <div class="search-heading">
+        <p class="eyebrow">Screening Room</p>
+        <h1>Search</h1>
+      </div>
       <form id="search-form" class="searchbox" novalidate>
         <label class="sr-only" for="q">Search</label>
         <input id="q" name="q" type="search" maxlength="200" autocomplete="off"
@@ -32,14 +36,14 @@
           <input id="content-class" type="hidden" value="">
           <div class="content-segment" role="group" aria-label="Content type">
             <button type="button" class="content-segment-option is-active"
-                    data-content-class="" aria-pressed="true">All</button>
+                    data-content-class="" data-action="set-content-class" onclick="this.blur()" aria-pressed="true">All</button>
             <button type="button" class="content-segment-option"
-                    data-content-class="amateur" aria-pressed="false">Amateur</button>
+                    data-content-class="amateur" data-action="set-content-class" onclick="this.blur()" aria-pressed="false">Amateur</button>
             <button type="button" class="content-segment-option"
-                    data-content-class="studio" aria-pressed="false">Production</button>
+                    data-content-class="studio" data-action="set-content-class" onclick="this.blur()" aria-pressed="false">Production</button>
           </div>
         </div>
-        <button id="filters-open" class="filters-open" type="button" aria-controls="filter-sheet" aria-expanded="false">
+        <button id="filters-open" class="filters-open" type="button" data-action="open-filters" onclick="this.blur()" aria-controls="filter-sheet" aria-expanded="false">
           <span>Filters</span>
           <span id="filter-count" class="filter-count" hidden>0</span>
         </button>
@@ -47,13 +51,15 @@
 
     </section>
 
-    <section class="statusbar" aria-label="Search status">
-      <div class="status-copy">
-        <span id="status" class="result-summary" role="status"
-              aria-live="polite" aria-atomic="true">Ready</span>
-        <span id="live-detail" class="live-detail"></span>
+    <section class="results-rail" aria-label="Search status">
+      <div class="statusbar">
+        <div class="status-copy">
+          <span id="status" class="result-summary" role="status"
+                aria-live="polite" aria-atomic="true">Ready</span>
+          <span id="live-detail" class="live-detail"></span>
+        </div>
+        <button id="clear" class="ghost" type="button" data-action="clear-search" onclick="this.blur()">Clear</button>
       </div>
-      <button id="clear" class="ghost" type="button">Clear</button>
     </section>
 
     <section id="welcome" class="welcome" aria-labelledby="welcome-title">
@@ -62,9 +68,9 @@
         <h1 id="welcome-title">One search.<br><span>More to discover.</span></h1>
         <p class="welcome-description">Search the catalog, then see fresh matches from live sources. Start with a topic or try a quick search.</p>
         <div class="welcome-suggestions" aria-label="Quick searches">
-          <button type="button" data-suggested-query="4k">4K <span aria-hidden="true">↗</span></button>
-          <button type="button" data-suggested-query="amateur">Amateur <span aria-hidden="true">↗</span></button>
-          <button type="button" data-suggested-query="vintage">Vintage <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="4k" onclick="this.blur()">4K <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="amateur" onclick="this.blur()">Amateur <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="vintage" onclick="this.blur()">Vintage <span aria-hidden="true">↗</span></button>
         </div>
       </div>
       <div class="welcome-tip">
@@ -75,18 +81,18 @@
 
     <section id="results" class="grid"></section>
     <div class="more-row">
-      <button id="more" class="more" type="button" hidden>Show more</button>
+      <button id="more" class="more" type="button" data-action="load-more" onclick="this.blur()" hidden>Show more</button>
     </div>
   </main>
 
   <div id="filter-sheet" class="filter-sheet" role="dialog" aria-modal="true"
        aria-labelledby="filter-sheet-title" hidden>
-    <button class="filter-sheet-backdrop" type="button" data-filter-close
+    <button class="filter-sheet-backdrop" type="button" data-action="close-filters" onclick="this.blur()" data-filter-close
             aria-label="Close filters"></button>
     <section class="filter-sheet-panel" tabindex="-1">
       <header class="filter-sheet-header">
         <h2 id="filter-sheet-title">Filters</h2>
-        <button id="filters-close" type="button" aria-label="Close filters">×</button>
+        <button id="filters-close" type="button" data-action="close-filters" onclick="this.blur()" aria-label="Close filters">×</button>
       </header>
       <div class="filter-fields">
         <label><span>Source</span><select id="provider" aria-label="Provider"><option value="">All sources</option></select></label>
@@ -95,8 +101,8 @@
         <label><span>Age check</span><select id="age-check" aria-label="Age check"><option value="">Any age check</option><option value="required">Age check required</option><option value="not_required">No age check</option><option value="unknown">Unknown</option></select></label>
       </div>
       <footer class="filter-sheet-actions">
-        <button id="filters-reset" type="button" class="secondary-action">Reset</button>
-        <button id="filters-apply" type="button" class="primary-action">Apply filters</button>
+        <button id="filters-reset" type="button" class="secondary-action" data-action="reset-filters" onclick="this.blur()">Reset</button>
+        <button id="filters-apply" type="button" class="primary-action" data-action="apply-filters" onclick="this.blur()">Apply filters</button>
       </footer>
     </section>
   </div>
@@ -114,7 +120,7 @@
           <span class="quality"></span>
           <span class="duration"></span>
         </div>
-        <button class="preview-toggle" type="button" aria-label="Play preview"
+        <button class="preview-toggle" type="button" data-action="toggle-preview" onclick="this.blur()" aria-label="Play preview"
                 aria-pressed="false" hidden>▶</button>
       </div>
       <div class="card-copy">
@@ -135,6 +141,6 @@
     </article>
   </template>
 
-  <script src="/app.js?v=38" defer></script>
+  <script src="/app.js?v=39" defer></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ colors:
   text: "#f5f7fa"
   secondaryText: "#b7bec8"
   mutedText: "#7f8792"
-  focus: "#dfe5ec"
+  focus: "#e2e7ed"
 typography:
   interface:
     fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
@@ -40,6 +40,12 @@ components:
 The product is a single-screen video discovery tool. Its job is to make a large, cross-source catalog feel searchable without making the interface compete with the media. The visual reference is a quiet screening-room index: dark surfaces, precise type, fine boundaries, and imagery as the main color. The empty state is an editorial index card that teaches search, then disappears when results arrive. Avoid casino-neon accents, fake platform branding, dense badges, and decorative motion.
 
 The UI is English; result titles preserve source languages. It is a product surface, not a promotional landing page. Browser-native select popups are intentionally accepted because their keyboard and platform behavior is more important than custom popup geometry here.
+
+### Selected direction: quiet luxury / premium media search
+
+The accepted redesign sits between a basic catalog grid and a dense editorial command deck. It uses one dominant search axis, a compact control row, one honest coverage rail, and spacious media-first cards. Premium character comes from rhythm, typography, tonal depth and image composition; it does not come from extra panels, neon accents or decorative telemetry. The desktop grid may reach four columns at wide widths, while tablet and mobile preserve a calm two/one-column reading rhythm.
+
+Back navigation is part of the visual experience: the query, filters, loaded pages, target card and exact scroll offset are restored before the user resumes browsing. A missing thumbnail or preview never changes card geometry or removes access to the source link.
 
 `frontend/styles.css` is the canonical runtime token owner. This file mirrors its accepted values and explains their roles; it does not generate CSS. The mapping is direct: frontmatter colors map to the `:root` variables `--bg-page`, `--surface-soft`, `--surface-raised`, `--surface-control`, `--text-primary`, `--text-secondary`, `--text-muted`, and `--focus-ring`; rounded and spacing values map to `--radius-*` and `--space-*` in the same file. Compare these when changing either side.
 

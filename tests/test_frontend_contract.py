@@ -240,6 +240,29 @@ def test_premium_shell_has_primary_and_secondary_filter_hierarchy() -> None:
     assert 'id="quality"' not in primary
     assert 'id="duration"' not in primary
 
+
+def test_screening_room_shell_exposes_one_coverage_rail() -> None:
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert 'class="results-rail"' in html
+    assert 'class="result-summary"' in html
+    assert 'class="live-detail"' in html
+    assert html.count('id="status"') == 1
+    assert html.count('id="live-detail"') == 1
+
+
+def test_stylesheet_has_single_canonical_card_owner() -> None:
+    css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
+    assert css.count(".card {") == 1
+    assert css.count(".search-shell {") == 1
+    assert "/* Premium brandless media-first redesign */" not in css
+    assert "/* Premium v3 staging" not in css
+
+
+def test_snapshot_restore_restores_provider_filter() -> None:
+    app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
+    restore = app[app.index("function restoreBrowseSnapshot("):app.index("async function restoreBrowsePosition(")]
+    assert 'providerSelect.value = String(saved.provider || "");' in restore
+
 def test_results_grid_is_not_live_region_and_status_is() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     results_start = html.index('id="results"')
@@ -353,21 +376,21 @@ def test_load_more_null_page_clears_own_skeletons_without_touching_stale_generat
     assert "clearSkeletons();" in null_page
     assert 'moreBtn.textContent = "Show more";' in null_page
 
-def test_frontend_assets_are_v38() -> None:
+def test_frontend_assets_are_v39() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
-    assert "/styles.css?v=38" in html
-    assert "/app.js?v=38" in html
-    assert 'register("/sw.js?v=38", { updateViaCache: "none" })' in app
-    assert 'const CACHE = "search-shell-v38";' in sw
-    assert '"/styles.css?v=38"' in sw
-    assert '"/app.js?v=38"' in sw
+    assert "/styles.css?v=39" in html
+    assert "/app.js?v=39" in html
+    assert 'register("/sw.js?v=39", { updateViaCache: "none" })' in app
+    assert 'const CACHE = "search-shell-v39";' in sw
+    assert '"/styles.css?v=39"' in sw
+    assert '"/app.js?v=39"' in sw
 
 
 def test_service_worker_reload_is_guarded() -> None:
     app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
-    assert 'const SW_RELOAD_GUARD = "search.swReload.v38";' in app
+    assert 'const SW_RELOAD_GUARD = "search.swReload.v39";' in app
     controller = app[app.index('navigator.serviceWorker.addEventListener("controllerchange"'):]
     assert "sessionStorage.getItem(SW_RELOAD_GUARD)" in controller
     assert "sessionStorage.setItem(SW_RELOAD_GUARD" in controller
@@ -412,11 +435,11 @@ def test_on_demand_preview_resolution_supports_click_and_hover_no_store() -> Non
 def test_on_demand_preview_frontend_bumps_shell_cache() -> None:
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
-    assert 'search-shell-v38' in sw
-    assert '/app.js?v=38' in sw
-    assert '/styles.css?v=38' in sw
-    assert 'app.js?v=38' in html
-    assert 'styles.css?v=38' in html
+    assert 'search-shell-v39' in sw
+    assert '/app.js?v=39' in sw
+    assert '/styles.css?v=39' in sw
+    assert 'app.js?v=39' in html
+    assert 'styles.css?v=39' in html
 
 def test_premium_polish_removes_dev_badge() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
@@ -579,7 +602,7 @@ def test_scroll_restore_reloads_previous_depth_before_scrolling() -> None:
     assert 'while (nextOffset < saved.loadedCount && (localHasMore || liveHasMore))' in restore
     assert 'await loadMore();' in restore
     assert 'document.querySelector(`[data-item-id="${CSS.escape(saved.itemId)}"]`)' in restore
-    assert 'target.scrollIntoView({ block: "center", behavior: "auto" });' in restore
+    assert 'window.scrollTo({ top: saved.scrollY, left: 0, behavior: "auto" });' in restore
 
 
 def test_instant_back_restore_uses_session_snapshot_before_network() -> None:
@@ -590,7 +613,7 @@ def test_instant_back_restore_uses_session_snapshot_before_network() -> None:
     boot = app[app.index("async function boot()"):app.index('if ("scrollRestoration" in window.history)')]
     assert 'const saved = readBrowsePosition();' in boot
     assert 'const snapshotRestored = restoreBrowseSnapshot(saved);' in boot
-    assert boot.index('const snapshotRestored = restoreBrowseSnapshot(saved);') < boot.index('await loadProviders();')
+    assert boot.index('const snapshotRestored = restoreBrowseSnapshot(saved);') > boot.index('await loadProviders();')
 
 
 def test_snapshot_restore_renders_without_search_skeleton() -> None:
@@ -688,15 +711,15 @@ def test_manual_search_resets_scroll_but_back_restore_keeps_saved_position() -> 
     assert 'top: 0' not in restore
 
 
-def test_frontend_cache_v38_markers_are_synchronized() -> None:
+def test_frontend_cache_v39_markers_are_synchronized() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     sw = (ROOT / "frontend" / "sw.js").read_text(encoding="utf-8")
-    assert html.count("?v=38") == 2
-    assert 'register("/sw.js?v=38", { updateViaCache: "none" })' in app
-    assert 'const SW_RELOAD_GUARD = "search.swReload.v38";' in app
-    assert 'const CACHE = "search-shell-v38";' in sw
-    assert sw.count("?v=38") == 2
+    assert html.count("?v=39") == 2
+    assert 'register("/sw.js?v=39", { updateViaCache: "none" })' in app
+    assert 'const SW_RELOAD_GUARD = "search.swReload.v39";' in app
+    assert 'const CACHE = "search-shell-v39";' in sw
+    assert sw.count("?v=39") == 2
     assert "?v=35" not in html + app + sw
     assert "search-shell-v35" not in sw
     assert "search.swReload.v35" not in app

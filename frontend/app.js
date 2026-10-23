@@ -158,7 +158,13 @@ const failedPreviewIds = new Set();
 const FAILED_PREVIEW_STORAGE_KEY = "search.failedPreviewIds.v2";
 const FAILED_PREVIEW_LIMIT = 100;
 const RETURN_POSITION_KEY = "search.returnPosition.v1";
+const RETURN_SNAPSHOT_VERSION = 2;
 const RETURN_SNAPSHOT_LIMIT = 120;
+
+function currentRouteKey() {
+  const location = window.location || {};
+  return `${location.pathname || ""}${location.search || ""}${location.hash || ""}`;
+}
 
 try {
   const saved = JSON.parse(sessionStorage.getItem(FAILED_PREVIEW_STORAGE_KEY) || "[]");
@@ -1123,7 +1129,9 @@ function saveBrowsePosition(itemId) {
   if (!itemId) return;
   try {
     sessionStorage.setItem(RETURN_POSITION_KEY, JSON.stringify({
+      version: 2,
       href: window.location.href,
+      routeKey: currentRouteKey(),
       itemId,
       scrollY: window.scrollY,
       loadedCount: nextOffset,
@@ -1155,7 +1163,12 @@ function readBrowsePosition() {
     const raw = sessionStorage.getItem(RETURN_POSITION_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw);
-    if (!saved || saved.href !== window.location.href || !saved.itemId) return null;
+    const currentRoute = currentRouteKey();
+    const savedRouteKey = String(saved.routeKey || "");
+    const routeMatches = savedRouteKey
+      ? savedRouteKey === currentRoute
+      : saved.href === window.location.href;
+    if (!saved || !routeMatches || !saved.itemId) return null;
     const scrollY = Number(saved.scrollY);
     const loadedCount = Number(saved.loadedCount);
     if (!Number.isFinite(scrollY) || !Number.isFinite(loadedCount)) return null;
@@ -1179,6 +1192,7 @@ function restoreBrowseSnapshot(saved) {
     ? saved.sort
     : "relevance";
   setContentClassValue(String(saved.contentClass || ""));
+  providerSelect.value = String(saved.provider || "");
   qualitySelect.value = String(saved.quality || "");
   durationSelect.value = String(saved.duration || "");
   ageCheckSelect.value = String(saved.ageCheck || "");
@@ -1225,8 +1239,7 @@ async function restoreBrowsePosition() {
     }
     await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
     target = document.querySelector(`[data-item-id="${CSS.escape(saved.itemId)}"]`);
-    if (target) target.scrollIntoView({ block: "center", behavior: "auto" });
-    else window.scrollTo({ top: saved.scrollY, left: 0, behavior: "auto" });
+    window.scrollTo({ top: saved.scrollY, left: 0, behavior: "auto" });
   } finally {
     try { sessionStorage.removeItem(RETURN_POSITION_KEY); } catch (_) {}
   }
@@ -1323,13 +1336,13 @@ welcomeEl.addEventListener("click", (event) => {
 });
 
 async function boot() {
+  await loadProviders();
   const saved = readBrowsePosition();
   const snapshotRestored = restoreBrowseSnapshot(saved);
-  await loadProviders();
-  const restored = restoreState();
   if (snapshotRestored) {
     return;
   }
+  const restored = restoreState();
   if (restored) {
     await search({ persist: false });
     await restoreBrowsePosition();
@@ -1361,7 +1374,7 @@ setupAutoLoad();
 boot();
 
 if ("serviceWorker" in navigator) {
-  const SW_RELOAD_GUARD = "search.swReload.v38";
+  const SW_RELOAD_GUARD = "search.swReload.v39";
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     try {
@@ -1379,7 +1392,7 @@ if ("serviceWorker" in navigator) {
 
   window.addEventListener("load", async () => {
     try {
-      const registration = await navigator.serviceWorker.register("/sw.js?v=38", { updateViaCache: "none" });
+      const registration = await navigator.serviceWorker.register("/sw.js?v=39", { updateViaCache: "none" });
       await registration.update();
     } catch (_) {}
   });
