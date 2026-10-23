@@ -339,12 +339,29 @@ async function loadProviders() {
       if (row?.name) providerMediaPolicies.set(row.name, row);
     }
     for (const provider of data.providers || []) {
+      if ([...providerSelect.options].some((option) => option.value === provider)) continue;
       const option = document.createElement("option");
       option.value = provider;
       option.textContent = provider;
       providerSelect.append(option);
     }
   } catch (_) {}
+}
+
+function setProviderValue(value) {
+  const safeValue = String(value || "");
+  if (!safeValue) {
+    providerSelect.value = "";
+    return;
+  }
+  let option = [...providerSelect.options].find((candidate) => candidate.value === safeValue);
+  if (!option) {
+    option = document.createElement("option");
+    option.value = safeValue;
+    option.textContent = safeValue;
+    providerSelect.append(option);
+  }
+  providerSelect.value = safeValue;
 }
 
 function getContentClassValue() {
@@ -1192,7 +1209,7 @@ function restoreBrowseSnapshot(saved) {
     ? saved.sort
     : "relevance";
   setContentClassValue(String(saved.contentClass || ""));
-  providerSelect.value = String(saved.provider || "");
+  setProviderValue(saved.provider);
   qualitySelect.value = String(saved.quality || "");
   durationSelect.value = String(saved.duration || "");
   ageCheckSelect.value = String(saved.ageCheck || "");
@@ -1229,16 +1246,17 @@ async function restoreBrowsePosition() {
   const saved = readBrowsePosition();
   if (!saved) return;
   try {
-    let target = document.querySelector(`[data-item-id="${CSS.escape(saved.itemId)}"]`);
+    const targetSelector = `[data-item-id="${CSS.escape(saved.itemId)}"]`;
+    let target = document.querySelector(targetSelector);
     let previousOffset = -1;
-    while (nextOffset < saved.loadedCount && (localHasMore || liveHasMore)) {
+    while ((nextOffset < saved.loadedCount || !target) && (localHasMore || liveHasMore)) {
       if (nextOffset === previousOffset) break;
       previousOffset = nextOffset;
       await loadMore();
-      target = document.querySelector(`[data-item-id="${CSS.escape(saved.itemId)}"]`);
+      target = document.querySelector(targetSelector);
     }
     await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
-    target = document.querySelector(`[data-item-id="${CSS.escape(saved.itemId)}"]`);
+    target = document.querySelector(targetSelector);
     window.scrollTo({ top: saved.scrollY, left: 0, behavior: "auto" });
   } finally {
     try { sessionStorage.removeItem(RETURN_POSITION_KEY); } catch (_) {}
@@ -1336,12 +1354,15 @@ welcomeEl.addEventListener("click", (event) => {
 });
 
 async function boot() {
-  await loadProviders();
   const saved = readBrowsePosition();
   const snapshotRestored = restoreBrowseSnapshot(saved);
   if (snapshotRestored) {
+    await loadProviders();
+    setProviderValue(saved?.provider);
+    updateFilterCount();
     return;
   }
+  await loadProviders();
   const restored = restoreState();
   if (restored) {
     await search({ persist: false });

@@ -36,14 +36,14 @@
           <input id="content-class" type="hidden" value="">
           <div class="content-segment" role="group" aria-label="Content type">
             <button type="button" class="content-segment-option is-active"
-                    data-content-class="" data-action="set-content-class" onclick="this.blur()" aria-pressed="true">All</button>
+                    data-content-class="" data-action="set-content-class" onclick="return true" aria-pressed="true">All</button>
             <button type="button" class="content-segment-option"
-                    data-content-class="amateur" data-action="set-content-class" onclick="this.blur()" aria-pressed="false">Amateur</button>
+                    data-content-class="amateur" data-action="set-content-class" onclick="return true" aria-pressed="false">Amateur</button>
             <button type="button" class="content-segment-option"
-                    data-content-class="studio" data-action="set-content-class" onclick="this.blur()" aria-pressed="false">Production</button>
+                    data-content-class="studio" data-action="set-content-class" onclick="return true" aria-pressed="false">Production</button>
           </div>
         </div>
-        <button id="filters-open" class="filters-open" type="button" data-action="open-filters" onclick="this.blur()" aria-controls="filter-sheet" aria-expanded="false">
+        <button id="filters-open" class="filters-open" type="button" data-action="open-filters" onclick="return true" aria-controls="filter-sheet" aria-expanded="false">
           <span>Filters</span>
           <span id="filter-count" class="filter-count" hidden>0</span>
         </button>
@@ -58,7 +58,7 @@
                 aria-live="polite" aria-atomic="true">Ready</span>
           <span id="live-detail" class="live-detail"></span>
         </div>
-        <button id="clear" class="ghost" type="button" data-action="clear-search" onclick="this.blur()">Clear</button>
+        <button id="clear" class="ghost" type="button" data-action="clear-search" onclick="return true">Clear</button>
       </div>
     </section>
 
@@ -68,9 +68,9 @@
         <h1 id="welcome-title">One search.<br><span>More to discover.</span></h1>
         <p class="welcome-description">Search the catalog, then see fresh matches from live sources. Start with a topic or try a quick search.</p>
         <div class="welcome-suggestions" aria-label="Quick searches">
-          <button type="button" data-action="suggest-query" data-suggested-query="4k" onclick="this.blur()">4K <span aria-hidden="true">↗</span></button>
-          <button type="button" data-action="suggest-query" data-suggested-query="amateur" onclick="this.blur()">Amateur <span aria-hidden="true">↗</span></button>
-          <button type="button" data-action="suggest-query" data-suggested-query="vintage" onclick="this.blur()">Vintage <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="4k" onclick="return true">4K <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="amateur" onclick="return true">Amateur <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="vintage" onclick="return true">Vintage <span aria-hidden="true">↗</span></button>
         </div>
       </div>
       <div class="welcome-tip">
@@ -81,18 +81,18 @@
 
     <section id="results" class="grid"></section>
     <div class="more-row">
-      <button id="more" class="more" type="button" data-action="load-more" onclick="this.blur()" hidden>Show more</button>
+      <button id="more" class="more" type="button" data-action="load-more" onclick="return true" hidden>Show more</button>
     </div>
   </main>
 
   <div id="filter-sheet" class="filter-sheet" role="dialog" aria-modal="true"
        aria-labelledby="filter-sheet-title" hidden>
-    <button class="filter-sheet-backdrop" type="button" data-action="close-filters" onclick="this.blur()" data-filter-close
+    <button class="filter-sheet-backdrop" type="button" data-action="close-filters" onclick="return true" data-filter-close
             aria-label="Close filters"></button>
     <section class="filter-sheet-panel" tabindex="-1">
       <header class="filter-sheet-header">
         <h2 id="filter-sheet-title">Filters</h2>
-        <button id="filters-close" type="button" data-action="close-filters" onclick="this.blur()" aria-label="Close filters">×</button>
+        <button id="filters-close" type="button" data-action="close-filters" onclick="return true" aria-label="Close filters">×</button>
       </header>
       <div class="filter-fields">
         <label><span>Source</span><select id="provider" aria-label="Provider"><option value="">All sources</option></select></label>
@@ -101,8 +101,8 @@
         <label><span>Age check</span><select id="age-check" aria-label="Age check"><option value="">Any age check</option><option value="required">Age check required</option><option value="not_required">No age check</option><option value="unknown">Unknown</option></select></label>
       </div>
       <footer class="filter-sheet-actions">
-        <button id="filters-reset" type="button" class="secondary-action" data-action="reset-filters" onclick="this.blur()">Reset</button>
-        <button id="filters-apply" type="button" class="primary-action" data-action="apply-filters" onclick="this.blur()">Apply filters</button>
+        <button id="filters-reset" type="button" class="secondary-action" data-action="reset-filters" onclick="return true">Reset</button>
+        <button id="filters-apply" type="button" class="primary-action" data-action="apply-filters" onclick="return true">Apply filters</button>
       </footer>
     </section>
   </div>
@@ -120,7 +120,7 @@
           <span class="quality"></span>
           <span class="duration"></span>
         </div>
-        <button class="preview-toggle" type="button" data-action="toggle-preview" onclick="this.blur()" aria-label="Play preview"
+        <button class="preview-toggle" type="button" data-action="toggle-preview" onclick="return true" aria-label="Play preview"
                 aria-pressed="false" hidden>▶</button>
       </div>
       <div class="card-copy">

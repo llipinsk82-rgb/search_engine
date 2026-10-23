@@ -261,7 +261,15 @@ def test_stylesheet_has_single_canonical_card_owner() -> None:
 def test_snapshot_restore_restores_provider_filter() -> None:
     app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     restore = app[app.index("function restoreBrowseSnapshot("):app.index("async function restoreBrowsePosition(")]
-    assert 'providerSelect.value = String(saved.provider || "");' in restore
+    assert "setProviderValue(saved.provider);" in restore
+    assert "function setProviderValue(value)" in app
+    assert "providerSelect.append(option);" in app
+
+
+def test_keyboard_actions_do_not_clear_focus() -> None:
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert 'onclick="this.blur()"' not in html
+    assert 'onclick="return true"' in html
 
 def test_results_grid_is_not_live_region_and_status_is() -> None:
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
@@ -599,9 +607,10 @@ def test_result_navigation_saves_and_restores_browse_position() -> None:
 def test_scroll_restore_reloads_previous_depth_before_scrolling() -> None:
     app = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     restore = app[app.index("async function restoreBrowsePosition()"):app.index("async function boot()") ]
-    assert 'while (nextOffset < saved.loadedCount && (localHasMore || liveHasMore))' in restore
+    assert 'while ((nextOffset < saved.loadedCount || !target) && (localHasMore || liveHasMore))' in restore
     assert 'await loadMore();' in restore
-    assert 'document.querySelector(`[data-item-id="${CSS.escape(saved.itemId)}"]`)' in restore
+    assert 'const targetSelector = `[data-item-id="${CSS.escape(saved.itemId)}"]`;' in restore
+    assert 'target = document.querySelector(targetSelector);' in restore
     assert 'window.scrollTo({ top: saved.scrollY, left: 0, behavior: "auto" });' in restore
 
 
@@ -613,7 +622,8 @@ def test_instant_back_restore_uses_session_snapshot_before_network() -> None:
     boot = app[app.index("async function boot()"):app.index('if ("scrollRestoration" in window.history)')]
     assert 'const saved = readBrowsePosition();' in boot
     assert 'const snapshotRestored = restoreBrowseSnapshot(saved);' in boot
-    assert boot.index('const snapshotRestored = restoreBrowseSnapshot(saved);') > boot.index('await loadProviders();')
+    assert boot.index('const snapshotRestored = restoreBrowseSnapshot(saved);') < boot.index('await loadProviders();')
+    assert 'if (snapshotRestored) {' in boot
 
 
 def test_snapshot_restore_renders_without_search_skeleton() -> None:

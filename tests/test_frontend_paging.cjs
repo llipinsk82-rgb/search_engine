@@ -244,3 +244,32 @@ test("return navigation restores the exact saved scroll offset after replay", as
   assert.equal(scrolls.at(-1).left, 0);
   assert.equal(scrolls.at(-1).behavior, "auto");
 });
+
+test("return navigation keeps paging until the saved result is found", async () => {
+  const start = app.indexOf("async function restoreBrowsePosition(");
+  const end = app.indexOf("resultsEl.addEventListener(", start);
+  const target = { id: "local-140" };
+  let loadedPages = 0;
+  const context = vm.createContext({
+    readBrowsePosition: () => ({ itemId: "local-140", loadedCount: 120, scrollY: 4100 }),
+    document: {
+      querySelector: () => vm.runInContext("nextOffset >= 160 ? target : null", context),
+    },
+    target,
+    CSS: { escape: (value) => value },
+    window: { requestAnimationFrame: (callback) => callback(), scrollTo() {} },
+    sessionStorage: { removeItem() {} },
+    RETURN_POSITION_KEY: "return-position",
+    nextOffset: 40,
+    localHasMore: true,
+    liveHasMore: false,
+    loadMore: async () => {
+      loadedPages += 1;
+      vm.runInContext("nextOffset += 40; if (nextOffset >= 160) localHasMore = false", context);
+    },
+  });
+  vm.runInContext(app.slice(start, end), context);
+  await context.restoreBrowsePosition();
+  assert.equal(loadedPages, 3);
+  assert.equal(vm.runInContext("nextOffset", context), 160);
+});
