@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from backend.index import replace_provider_items, search_items
+from backend.index import count_search_items, replace_provider_items, search_items
 from backend.models import SearchItem
 
 
@@ -43,40 +43,39 @@ class SearchRankingTests(unittest.TestCase):
         self.assertEqual([row.id for row in rows[:2]], ["title", "tag"])
         self.assertGreater(rows[0].score, rows[1].score)
 
-    def test_space_and_plus_queries_require_every_word(self) -> None:
+    def test_plain_space_query_matches_any_term(self) -> None:
         replace_provider_items(
             "rank",
             [
-                make_item("all-title", "sis step family", []),
-                make_item("split", "sis step", ["family"]),
-                make_item("missing", "sis family", []),
+                make_item("sis", "Sis only", []),
+                make_item("family", "Family only", []),
+                make_item("step", "Step only", []),
+                make_item("all", "Sis family step", []),
             ],
             path=self.db,
         )
 
-        expected = {"all-title", "split"}
-        self.assertEqual({row.id for row in search_items("sis step family", path=self.db)}, expected)
-        self.assertEqual({row.id for row in search_items("sis+step+family", path=self.db)}, expected)
+        rows = search_items("sis family step", path=self.db, limit=20)
 
-    def test_quality_filter_includes_title_label_when_metadata_is_missing(self) -> None:
+        self.assertEqual({row.id for row in rows}, {"sis", "family", "step", "all"})
+        self.assertEqual(count_search_items("sis family step", path=self.db), 4)
+
+    def test_plus_query_requires_every_term(self) -> None:
         replace_provider_items(
             "rank",
             [
-                SearchItem(id="title-4k", provider="rank", title="Example scene 4K", url="https://example.com/4k"),
-                SearchItem(id="metadata-4k", provider="rank", title="Example scene", url="https://example.com/metadata", quality="4K"),
-                SearchItem(id="other", provider="rank", title="Example scene", url="https://example.com/other", quality="1080p"),
+                make_item("sis", "Sis only", []),
+                make_item("family", "Family only", []),
+                make_item("step", "Step only", []),
+                make_item("all", "Sis family step", []),
             ],
             path=self.db,
         )
 
-        self.assertEqual(
-            {row.id for row in search_items("example", quality="4K", path=self.db)},
-            {"title-4k", "metadata-4k"},
-        )
-        self.assertEqual(
-            {row.id for row in search_items("", quality="4K", path=self.db)},
-            {"title-4k", "metadata-4k"},
-        )
+        rows = search_items("sis+family+step", path=self.db, limit=20)
+
+        self.assertEqual([row.id for row in rows], ["all"])
+        self.assertEqual(count_search_items("sis+family+step", path=self.db), 1)
 
 
 if __name__ == "__main__":

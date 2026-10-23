@@ -1,5 +1,5 @@
-const CACHE = "search-shell-v5";
-const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest"];
+const CACHE = "search-shell-v39";
+const SHELL = ["/", "/index.html", "/styles.css?v=39", "/app.js?v=39"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
@@ -15,6 +15,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith("/api/")) return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/thumb-proxy") || url.pathname.startsWith("/thumb/")) return;
+  event.respondWith(
+    fetch(new Request(event.request, { cache: "no-store" })).catch(() => caches.match(event.request))
+  );
 });

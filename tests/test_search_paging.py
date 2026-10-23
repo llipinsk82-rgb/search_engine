@@ -36,33 +36,34 @@ class SearchPagingTests(unittest.TestCase):
             self.assertEqual(kwargs["offset"], 100)
             return rows[100:100 + kwargs["limit"]]
         with patch("backend.search.search_items", side_effect=page_from_index):
-            with patch("backend.search.indexed_providers", return_value=["sample"]):
-                page, _, has_more = asyncio.run(search_all("", offset=100, limit=20))
+            with patch("backend.search.indexed_providers", return_value=["sample"]), patch(
+                "backend.search.count_search_items", return_value=150
+            ):
+                page, _, has_more, total = asyncio.run(search_all("", offset=100, limit=20))
         self.assertEqual(len(page), 20)
         self.assertTrue(has_more)
+        self.assertEqual(total, 150)
 
     def test_missing_indexed_provider_does_not_start_live_crawl(self) -> None:
         with patch("backend.search.indexed_providers", return_value=["indexed"]), patch(
             "backend.search.search_items", return_value=[]
-        ), patch(
-            "backend.search._live_search", return_value=([item("unexpected", "Live")], ["other"], False)
-        ):
-            page, providers, has_more = asyncio.run(search_all("word", provider="other"))
+        ), patch("backend.search.count_search_items", return_value=0):
+            page, providers, has_more, total = asyncio.run(search_all("word", provider="other"))
 
         self.assertEqual(page, [])
         self.assertEqual(providers, [])
         self.assertFalse(has_more)
+        self.assertEqual(total, 0)
 
     def test_empty_production_index_does_not_crawl_on_search(self) -> None:
-        provider = SitemapProvider(name="source", sitemap_url="https://example.com/sitemap.xml")
         with patch("backend.search.indexed_providers", return_value=[]), patch(
-            "backend.search.PROVIDERS", [provider]
+            "backend.search.search_items", return_value=[]
         ), patch(
-            "backend.search._live_search", return_value=([item("unexpected", "Live")], ["source"], False)
+            "backend.search.count_search_items", return_value=0
         ):
-            page, providers, has_more = asyncio.run(search_all("word"))
+            page, providers, has_more, total = asyncio.run(search_all("word"))
 
-        self.assertEqual((page, providers, has_more), ([], [], False))
+        self.assertEqual((page, providers, has_more, total), ([], [], False, 0))
     def test_slice_page_reports_more_results(self) -> None:
         rows = [item(str(index), f"Item {index}") for index in range(5)]
 

@@ -3,77 +3,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#10131b">
+  <meta name="theme-color" content="#111111">
   <meta name="robots" content="noindex,nofollow">
-  <title>Search — find your scene</title>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/styles.css">
+  <title>Search</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=22" crossorigin="use-credentials">
+  <link rel="stylesheet" href="/styles.css?v=39">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="Search — home"><span class="brand-mark">S</span><span>SEARCH<span class="brand-dot">.</span></span></a>
-    <span class="topbar-note">THE VIDEO INDEX</span>
-  </header>
-
   <main class="shell">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="signal"></span> YOUR NEXT FIND STARTS HERE</p>
-        <h1>Find the scene.<br><em>Lose the noise.</em></h1>
-        <p class="intro">Search across sources in one place. Every word you enter matters.</p>
+    <section class="search-shell" aria-label="Search controls">
+      <div class="search-heading">
+        <p class="eyebrow">Screening Room</p>
+        <h1>Search</h1>
       </div>
-      <form id="search-form" class="searchbox">
-        <label class="sr-only" for="q">Search videos</label>
-        <input id="q" name="q" type="search" maxlength="200" autocomplete="off" placeholder="Search titles, tags, anything…" autofocus>
-        <button type="submit">Search <span aria-hidden="true">↗</span></button>
+      <form id="search-form" class="searchbox" novalidate>
+        <label class="sr-only" for="q">Search</label>
+        <input id="q" name="q" type="search" maxlength="200" autocomplete="off"
+               placeholder="Search videos, creators, topics…" autofocus>
+        <button type="submit">Search</button>
       </form>
 
-      <div class="filters" aria-label="Search filters">
-        <select id="provider" aria-label="Provider"><option value="">All sources</option></select>
-        <select id="quality" aria-label="Quality">
-          <option value="">Any quality</option>
-          <option>720p</option>
-          <option>1080p</option>
-          <option>4K</option>
-        </select>
-        <select id="duration" aria-label="Duration">
-          <option value="">Any length</option>
-          <option value="0:600">Under 10 min</option>
-          <option value="600:1800">10–30 min</option>
-          <option value="1800:">30+ min</option>
-        </select>
+      <div class="control-row">
+        <div class="primary-controls">
+          <select id="sort" aria-label="Sort">
+            <option value="relevance">Relevance</option>
+            <option value="newest">Newest</option>
+            <option value="views">Most viewed</option>
+            <option value="rating">Best rated</option>
+            <option value="longest">Longest</option>
+            <option value="shortest">Shortest</option>
+          </select>
+          <input id="content-class" type="hidden" value="">
+          <div class="content-segment" role="group" aria-label="Content type">
+            <button type="button" class="content-segment-option is-active"
+                    data-content-class="" data-action="set-content-class" onclick="return true" aria-pressed="true">All</button>
+            <button type="button" class="content-segment-option"
+                    data-content-class="amateur" data-action="set-content-class" onclick="return true" aria-pressed="false">Amateur</button>
+            <button type="button" class="content-segment-option"
+                    data-content-class="studio" data-action="set-content-class" onclick="return true" aria-pressed="false">Production</button>
+          </div>
+        </div>
+        <button id="filters-open" class="filters-open" type="button" data-action="open-filters" onclick="return true" aria-controls="filter-sheet" aria-expanded="false">
+          <span>Filters</span>
+          <span id="filter-count" class="filter-count" hidden>0</span>
+        </button>
+      </div>
+
+    </section>
+
+    <section class="results-rail" aria-label="Search status">
+      <div class="statusbar">
+        <div class="status-copy">
+          <span id="status" class="result-summary" role="status"
+                aria-live="polite" aria-atomic="true">Ready</span>
+          <span id="live-detail" class="live-detail"></span>
+        </div>
+        <button id="clear" class="ghost" type="button" data-action="clear-search" onclick="return true">Clear</button>
       </div>
     </section>
 
-    <section class="statusbar">
-      <div><span class="results-label">RESULTS</span><span id="status" role="status" aria-live="polite">Ready to search</span></div>
-      <button id="clear" class="ghost" type="button">Clear filters <span aria-hidden="true">×</span></button>
+    <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+      <div class="welcome-main">
+        <p class="welcome-kicker">Cross-source video search</p>
+        <h1 id="welcome-title">One search.<br><span>More to discover.</span></h1>
+        <p class="welcome-description">Search the catalog, then see fresh matches from live sources. Start with a topic or try a quick search.</p>
+        <div class="welcome-suggestions" aria-label="Quick searches">
+          <button type="button" data-action="suggest-query" data-suggested-query="4k" onclick="return true">4K <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="amateur" onclick="return true">Amateur <span aria-hidden="true">↗</span></button>
+          <button type="button" data-action="suggest-query" data-suggested-query="vintage" onclick="return true">Vintage <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+      <div class="welcome-tip">
+        <span class="welcome-tip-label">Search tip</span>
+        <p>Use <code>word+word</code> when every term must appear in live matches, in any order.</p>
+      </div>
     </section>
 
-    <section id="results" class="grid" aria-live="polite"></section>
+    <section id="results" class="grid"></section>
     <div class="more-row">
-      <button id="more" class="more" type="button" hidden>Show more results <span aria-hidden="true">↓</span></button>
+      <button id="more" class="more" type="button" data-action="load-more" onclick="return true" hidden>Show more</button>
     </div>
   </main>
 
+  <div id="filter-sheet" class="filter-sheet" role="dialog" aria-modal="true"
+       aria-labelledby="filter-sheet-title" hidden>
+    <button class="filter-sheet-backdrop" type="button" data-action="close-filters" onclick="return true" data-filter-close
+            aria-label="Close filters"></button>
+    <section class="filter-sheet-panel" tabindex="-1">
+      <header class="filter-sheet-header">
+        <h2 id="filter-sheet-title">Filters</h2>
+        <button id="filters-close" type="button" data-action="close-filters" onclick="return true" aria-label="Close filters">×</button>
+      </header>
+      <div class="filter-fields">
+        <label><span>Source</span><select id="provider" aria-label="Provider"><option value="">All sources</option></select></label>
+        <label><span>Quality</span><select id="quality" aria-label="Quality"><option value="">Any quality</option><option>360p</option><option>480p</option><option>720p</option><option>1080p</option><option>HD</option><option>4K</option></select></label>
+        <label><span>Duration</span><select id="duration" aria-label="Duration"><option value="">Any length</option><option value="0:600">Under 10 min</option><option value="600:1800">10–30 min</option><option value="1800:">30+ min</option></select></label>
+        <label><span>Age check</span><select id="age-check" aria-label="Age check"><option value="">Any age check</option><option value="required">Age check required</option><option value="not_required">No age check</option><option value="unknown">Unknown</option></select></label>
+      </div>
+      <footer class="filter-sheet-actions">
+        <button id="filters-reset" type="button" class="secondary-action" data-action="reset-filters" onclick="return true">Reset</button>
+        <button id="filters-apply" type="button" class="primary-action" data-action="apply-filters" onclick="return true">Apply filters</button>
+      </footer>
+    </section>
+  </div>
+
   <template id="card-template">
     <article class="card">
-      <a class="thumb">
-        <img class="preview" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
-        <div class="placeholder"><span class="placeholder-glyph" aria-hidden="true">▶</span><span>Preview unavailable</span></div>
-        <span class="duration"></span>
-      </a>
-      <div class="meta">
-        <a class="title"></a>
-        <div class="subline">
-          <span class="source"></span>
+      <div class="media-frame">
+        <a class="thumb">
+          <img class="preview" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+          <video class="motion-preview" muted loop playsinline preload="none" referrerpolicy="no-referrer" hidden></video>
+          <div class="placeholder">Preview</div>
+        </a>
+        <span class="media-provider"></span>
+        <div class="media-badges">
           <span class="quality"></span>
+          <span class="duration"></span>
+        </div>
+        <button class="preview-toggle" type="button" data-action="toggle-preview" onclick="return true" aria-label="Play preview"
+                aria-pressed="false" hidden>▶</button>
+      </div>
+      <div class="card-copy">
+        <div class="card-title-row"><a class="title"></a></div>
+        <div class="card-meta-primary">
+          <span class="source"></span>
+          <span class="views"></span>
+          <span class="rating"></span>
+          <span class="published"></span>
+        </div>
+        <div class="card-meta-tags">
+          <span class="content-class"></span>
+          <span class="studio"></span>
+          <span class="age-check"></span>
           <span class="alternates"></span>
         </div>
       </div>
     </article>
   </template>
 
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=39" defer></script>
 </body>
 </html>

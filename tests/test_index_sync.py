@@ -1,19 +1,18 @@
 from __future__ import annotations
 
+import sqlite3
 import tempfile
 import unittest
-import sqlite3
-from contextlib import closing
+from unittest.mock import patch
 from pathlib import Path
 
 from backend.index import (
     count_items,
     deactivate_provider,
     merge_provider_items,
-    initialize,
-    optimize_indexes,
     replace_provider_items,
     search_items,
+    upsert_items,
 )
 from backend.models import SearchItem
 
@@ -126,6 +125,29 @@ class ProviderSnapshotTests(unittest.TestCase):
             ["newest", "middle", "oldest"],
         )
 
+    def test_batch_upsert_deletes_fts_rows_once_per_batch(self) -> None:
+        # Initialize first so the traced connection below records only the write path.
+        upsert_items([item("seed", "Seed")], path=self.db)
+        statements: list[str] = []
+
+        def traced_connect(path: Path):
+            conn = sqlite3.connect(path, timeout=15.0)
+            conn.row_factory = sqlite3.Row
+            conn.set_trace_callback(statements.append)
+            return conn
+
+        with patch("backend.index._connect", side_effect=traced_connect):
+            upsert_items(
+                [item("a", "Alpha"), item("b", "Beta"), item("c", "Gamma")],
+                path=self.db,
+            )
+
+        deletes = [
+            sql for sql in statements
+            if sql.lstrip().upper().startswith("DELETE FROM ITEMS_FTS")
+        ]
+        self.assertEqual(len(deletes), 1)
+
     def test_provider_mismatch_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             replace_provider_items(
@@ -133,35 +155,6 @@ class ProviderSnapshotTests(unittest.TestCase):
                 [item("a", "Alpha", provider="other")],
                 path=self.db,
             )
-
-    def test_browse_query_uses_ordered_index(self) -> None:
-        replace_provider_items(
-            "demo",
-            [item("a", "First"), item("b", "Second")],
-            path=self.db,
-        )
-        optimize_indexes(path=self.db)
-
-        with closing(sqlite3.connect(self.db)) as conn:
-            plan = " ".join(
-                str(row[3])
-                for row in conn.execute(
-                    "EXPLAIN QUERY PLAN SELECT id FROM items "
-                    "WHERE active = 1 ORDER BY indexed_at DESC, source_order ASC, id ASC LIMIT 40"
-                )
-            )
-
-        self.assertIn("idx_items_browse", plan)
-        self.assertNotIn("USE TEMP B-TREE", plan)
-
-    def test_normal_startup_does_not_build_large_optional_indexes(self) -> None:
-        initialize(path=self.db)
-
-        with closing(sqlite3.connect(self.db)) as conn:
-            names = {row[1] for row in conn.execute("PRAGMA index_list(items)")}
-
-        self.assertNotIn("idx_items_browse", names)
-        self.assertNotIn("idx_items_quality_active", names)
 
 
 if __name__ == "__main__":

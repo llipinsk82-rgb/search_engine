@@ -4,14 +4,14 @@ import asyncio
 import re
 from collections import defaultdict
 
-from backend.index import indexed_providers, search_items
-from backend.models import SearchItem, SourceVariant
-from backend.providers import PROVIDERS
-from backend.providers.base import SearchProvider
-from backend.providers.demo import DemoProvider
+from backend.content_class import ContentClass
+from backend.index import count_search_items, indexed_providers, search_items
+from backend.models import SearchItem, SortMode, SourceVariant
 
 _space_re = re.compile(r"\s+")
 _punct_re = re.compile(r"[^\w\s]", re.UNICODE)
+
+SEARCH_TOTAL_CAP = 5000
 
 
 def _title_key(title: str) -> str:
@@ -56,87 +56,56 @@ def _slice_page(
     return items[offset:end], len(items) > end
 
 
-async def _live_search(
-    query: str,
-    *,
-    provider: str | None,
-    quality: str | None,
-    min_duration: int | None,
-    max_duration: int | None,
-    offset: int,
-    limit: int,
-) -> tuple[list[SearchItem], list[str], bool]:
-    selected: list[SearchProvider] = [
-        item for item in PROVIDERS if provider is None or item.name == provider
-    ]
-
-    target = offset + limit + 1
-    provider_limit = max(target * 2, limit)
-
-    batches = await asyncio.gather(
-        *(item.search(query, limit=provider_limit) for item in selected),
-        return_exceptions=True,
-    )
-
-    flat: list[SearchItem] = []
-    used_providers: list[str] = []
-    for source, batch in zip(selected, batches):
-        if isinstance(batch, Exception):
-            continue
-        used_providers.append(source.name)
-        for item in batch:
-            if quality and (item.quality or "").lower() != quality.lower():
-                continue
-            if min_duration is not None and (item.duration_seconds or 0) < min_duration:
-                continue
-            if max_duration is not None and item.duration_seconds is not None and item.duration_seconds > max_duration:
-                continue
-            flat.append(item)
-
-    collapsed = _collapse(flat, target)
-    page, has_more = _slice_page(collapsed, offset=offset, limit=limit)
-    return page, used_providers, has_more
-
-
 async def search_all(
     query: str,
     *,
     provider: str | None = None,
     quality: str | None = None,
+    content_class: ContentClass | None = None,
+    age_check: str | None = None,
     min_duration: int | None = None,
     max_duration: int | None = None,
     offset: int = 0,
     limit: int = 40,
-) -> tuple[list[SearchItem], list[str], bool]:
-    indexed_names = indexed_providers()
-    can_use_index = bool(indexed_names)
+    sort: SortMode = "relevance",
+    allowed_providers: set[str] | None = None,
+    exclude_ids: set[str] | None = None,
+) -> tuple[list[SearchItem], list[str], bool, int]:
+    if allowed_providers is None:
+        allowed = set(await asyncio.to_thread(indexed_providers))
+    else:
+        allowed = set(allowed_providers)
+    if provider is not None:
+        allowed &= {provider}
 
-    if can_use_index:
-        indexed = search_items(
-            query,
-            provider=provider,
-            quality=quality,
-            min_duration=min_duration,
-            max_duration=max_duration,
-            offset=offset,
-            limit=limit + 1,
-        )
-        page, has_more = indexed[:limit], len(indexed) > limit
-
-        providers = indexed_names
-        if provider:
-            providers = [name for name in providers if name == provider]
-        return page, providers, has_more
-
-    if not PROVIDERS or any(not isinstance(item, DemoProvider) for item in PROVIDERS):
-        return [], [], False
-
-    return await _live_search(
+    total_task = asyncio.to_thread(
+        count_search_items,
         query,
         provider=provider,
         quality=quality,
+        content_class=content_class,
+        age_check=age_check,
         min_duration=min_duration,
         max_duration=max_duration,
-        offset=offset,
-        limit=limit,
+        allowed_providers=allowed,
+        max_count=SEARCH_TOTAL_CAP,
     )
+    items_task = asyncio.to_thread(
+        search_items,
+        query,
+        provider=provider,
+        quality=quality,
+        content_class=content_class,
+        age_check=age_check,
+        min_duration=min_duration,
+        max_duration=max_duration,
+        allowed_providers=allowed,
+        exclude_ids=exclude_ids,
+        offset=offset,
+        limit=limit + 1,
+        sort=sort,
+    )
+    total, items = await asyncio.gather(total_task, items_task)
+    used = sorted(allowed)
+    has_more = len(items) > limit
+    return items[:limit], used, has_more, total
