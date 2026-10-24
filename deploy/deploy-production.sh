@@ -265,6 +265,53 @@ p.write_text(s)
 PYAUTH
 fi
 
+# The HTML shell and service-worker script must revalidate on every visit.
+# Otherwise a browser can keep booting an older cached UI after a successful deploy.
+if [ -e "$NGINX_SITE" ]; then
+    python3 - "$NGINX_SITE" <<'PYCACHE'
+from pathlib import Path
+import re, sys
+p = Path(sys.argv[1])
+s = p.read_text()
+
+server_pattern = re.compile(r'(?ms)^(?P<indent>[ \t]*)server[ \t]*\{.*?^\}')
+servers = list(server_pattern.finditer(s))
+if not servers:
+    raise SystemExit('cannot safely add UI cache policy: no Nginx server block found')
+with_root = [m for m in servers if re.search(r'(?m)^\s*root\s+[^;]+;', m.group(0))]
+if not with_root:
+    raise SystemExit('cannot safely add UI cache policy: no server block with a document root found')
+https = [m for m in with_root if re.search(r'(?m)^\s*listen\s+443\b', m.group(0))]
+target = (https or with_root)[-1]
+block = target.group(0)
+
+# A server-level header avoids Nginx's add_header inheritance trap in location /.
+if not re.search(r'(?m)^\s*add_header\s+Cache-Control\s+"no-store"', block):
+    security_header = re.search(r'(?m)^(?P<indent>[ \t]*)add_header\s+X-Content-Type-Options\b', block)
+    if security_header is None:
+        raise SystemExit('cannot safely add UI cache policy: security-header anchor missing')
+    indent = security_header.group('indent')
+    insertion = f'{indent}add_header Cache-Control "no-store" always;\n'
+    block = block[:security_header.start()] + insertion + block[security_header.start():]
+
+if not re.search(r'(?m)^\s*location\s*=\s*/sw\.js\s*\{', block):
+    root = re.search(r'(?m)^(?P<indent>[ \t]*)location[ \t]+/[ \t]*\{', block)
+    if root is None:
+        raise SystemExit('cannot safely add service-worker cache policy: location / block missing')
+    indent = root.group('indent')
+    worker = (
+        f'{indent}location = /sw.js {{\n'
+        f'{indent}    expires off;\n'
+        f'{indent}    try_files $uri =404;\n'
+        f'{indent}}}\n\n'
+    )
+    block = block[:root.start()] + worker + block[root.start():]
+
+s = s[:target.start()] + block + s[target.end():]
+p.write_text(s)
+PYCACHE
+fi
+
 pre_swap_fail() {
     local reason="$1"
     echo "SEARCH_DEPLOY_PRE_SWAP_RESTORE=START reason=$reason" >&2
